@@ -6,7 +6,7 @@ Aplikasi web sederhana dan responsif untuk menghitung nilai akhir ujian dengan j
 Buka kalkulator langsung melalui tautan berikut *(ganti `username-kamu` dengan username GitHub kamu)*:
 
 ```text
-(https://timothybaron.github.io/kalkulator-nilai/)
+https://timothybaron.github.io/kalkulator-nilai/
 ```
 
 ## Fitur Utama
