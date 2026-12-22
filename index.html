@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Kalkulator Nilai Ujian dinamis dan responsif untuk menghitung nilai akhir Romawi I, II, dan III secara otomatis. Dapat digunakan offline dan mendukung dark mode.">
+  <title>Kalkulator Nilai Ujian</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial, sans-serif' font-weight='bold' font-size='28' fill='white'%3E100%3C/text%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('kalkulator_nilai_theme_v1');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = saved || (prefersDark ? 'dark' : 'light');
+        if (theme === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg-start: #f8fafc;
+      --bg-mid: #eff6ff;
+      --bg-end: #eef2ff;
+      --surface: #ffffff;
+      --surface-hover: #f8fafc;
+      --surface-subtle: #f1f5f9;
+      --text-main: #1e293b;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --border: #cbd5e1;
+      --border-card: #e2e8f0;
+      --border-soft: #e0e7ff;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-dark: #312e81;
+      --primary-soft: #eef2ff;
+      --accent-start: #4f46e5;
+      --accent-end: #1d4ed8;
+      --danger: #e11d48;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --warning-text: #b45309;
+      --radius-lg: 1rem;
+      --radius-md: 0.65rem;
+      --radius-sm: 0.5rem;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 25px -5px rgba(79, 70, 229, 0.25);
+      color-scheme: light;
+    }
+
+    [data-theme="dark"] {
+      --bg-start: #0f172a;
+      --bg-mid: #111827;
+      --bg-end: #1e1b4b;
+      --surface: #1e293b;
+      --surface-hover: #273449;
+      --surface-subtle: #0f172a;
+      --text-main: #f1f5f9;
+      --text-secondary: #e2e8f0;
+      --text-muted: #94a3b8;
+      --border: #475569;
+      --border-card: #334155;
+      --border-soft: #3730a3;
+      --primary: #6366f1;
+      --primary-hover: #818cf8;
+      --primary-dark: #e0e7ff;
+      --primary-soft: rgba(99, 102, 241, 0.16);
+      --accent-start: #4338ca;
+      --accent-end: #1e3a8a;
+      --danger: #fb7185;
+      --warning-bg: rgba(180, 83, 9, 0.2);
+      --warning-border: rgba(245, 158, 11, 0.45);
+      --warning-text: #fcd34d;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 12px 28px -6px rgba(0, 0, 0, 0.45);
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-mid) 50%, var(--bg-end) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+      line-height: 1.5;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .container {
+      max-width: 48rem;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Header */
+    .header-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .header {
+      flex: 1;
+    }
+
+    .header h1 {
+      font-size: clamp(1.5rem, 4vw, 1.875rem);
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 0.35rem;
+    }
+
+    .header p {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.5rem 0.85rem;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .theme-toggle:hover {
+      background: var(--surface-hover);
+      border-color: var(--primary);
+    }
+
+    .theme-toggle:active {
+      transform: scale(0.97);
+    }
+
+    .theme-toggle svg {
+      width: 1rem;
+      height: 1rem;
+      flex-shrink: 0;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-card);
+      padding: 1.25rem;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .card-config {
+      border-color: var(--border-soft);
+    }
+
+    .config-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .config-title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--primary-dark);
+    }
+
+    .card-title-dark {
+      color: var(--text-main);
+      margin-bottom: 1rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+      border: 1px solid var(--border-soft);
+    }
+
+    [data-theme="dark"] .badge {
+      color: #c7d2fe;
+    }
+
+    .btn-link {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0.2rem 0.4rem;
+      border-radius: 0.35rem;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .btn-link:hover {
+      background: var(--primary-soft);
+    }
+
+    .config-group {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-md);
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .config-group-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--primary-dark);
+    }
+
+    /* Grids */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.85rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 1.5rem;
+      align-items: stretch;
+    }
+
+    /* Form elements */
+    .field-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    label {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .label-xs {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .label-hint {
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    input[type="number"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.6rem 0.85rem;
+      font-size: 0.9rem;
+      color: var(--text-main);
+      background: var(--surface);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.25s ease;
+    }
+
+    input[type="number"]::placeholder {
+      color: var(--text-muted);
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22);
+    }
+
+    input[type="number"].is-invalid {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.16);
+    }
+
+    .error-msg {
+      font-size: 0.75rem;
+      color: var(--danger);
+      margin-top: 0.1rem;
+    }
+
+    .warning-box {
+      margin-top: 0.75rem;
+      font-size: 0.75rem;
+      color: var(--warning-text);
+      background: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 0.75rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Buttons */
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding-top: 0.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.6rem 1rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+      border: 1px solid transparent;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text-secondary);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+    }
+
+    /* Result Card */
+    .result-card {
+      background: linear-gradient(145deg, var(--accent-start) 0%, var(--accent-end) 100%);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .result-top {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .result-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #e0e7ff;
+      font-weight: 600;
+    }
+
+    .result-main-score {
+      font-size: 3.25rem;
+      font-weight: 800;
+      line-height: 1.05;
+      margin-top: 0.25rem;
+    }
+
+    .result-raw-box {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: var(--radius-md);
+      padding: 0.7rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: #e0e7ff;
+    }
+
+    .result-raw-box strong {
+      font-size: 1.125rem;
+      color: #ffffff;
+    }
+
+    .breakdown {
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      padding-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      color: #e0e7ff;
+    }
+
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .breakdown-row strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .formula-box {
+      background: rgba(15, 23, 42, 0.26);
+      border-radius: var(--radius-md);
+      padding: 0.75rem;
+      font-size: 0.7rem;
+      line-height: 1.5;
+      color: #e0e7ff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      word-break: break-word;
+    }
+
+    @media (min-width: 640px) {
+      .card {
+        padding: 1.5rem;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .header-bar {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .btn {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="header-bar">
+      <header class="header">
+        <h1>Kalkulator Nilai Ujian</h1>
+        <p>Atur jumlah soal dan pengali tiap romawi, lalu masukkan perolehan siswa untuk menghitung nilai akhir secara otomatis (bisa dipakai offline).</p>
+      </header>
+      <button id="btnThemeToggle" type="button" class="theme-toggle" aria-label="Ganti ke mode gelap" aria-pressed="false">
+        <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
+        </svg>
+        <svg id="iconSun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/>
+          <line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/>
+          <line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        <span id="themeLabel">Mode Gelap</span>
+      </button>
+    </div>
+
+    <!-- Pengaturan Jumlah Soal & Pengali -->
+    <section class="card card-config" aria-label="Pengaturan Jumlah Soal dan Pengali">
+      <div class="config-header">
+        <div class="config-title-group">
+          <h2 class="card-title">Pengaturan Jumlah Soal &amp; Pengali</h2>
+          <button id="btnResetConfig" type="button" class="btn-link">Reset Default</button>
+        </div>
+        <span class="badge">
+          Pembagi Maksimal: <strong id="totalMaksDisplay">60</strong>
+        </span>
+      </div>
+
+      <div class="grid-3">
+        <!-- Romawi I -->
+        <div class="config-group">
+          <div class="config-group-title">Romawi I (A)</div>
+          <div class="field">
+            <label for="jmlA" class="label-xs">Jumlah Soal</label>
+            <input id="jmlA" type="number" min="0" step="1" inputmode="numeric" value="25" placeholder="25">
+            <p id="errJmlA" class="error-msg hidden" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="bobotA" class="label-xs">Pengali (&times;)</label>
+            <input id="bobotA" type="number" min="0" step="any" inputmode="decimal" value="1" placeholder="1">
+            <p id="errBobotA" class="error-msg hidden" role="alert"></p>
+          </div>
+        </div>
+
+        <!-- Romawi II -->
+        <div class="config-group">
+          <div class="config-group-title">Romawi II (B)</div>
+          <div class="field">
+            <label for="jmlB" class="label-xs">Jumlah Soal</label>
+            <input id="jmlB" type="number" min="0" step="1" inputmode="numeric" value="10" placeholder="10">
+            <p id="errJmlB" class="error-msg hidden" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="bobotB" class="label-xs">Pengali (&times;)</label>
+            <input id="bobotB" type="number" min="0" step="any" inputmode="decimal" value="2" placeholder="2">
+            <p id="errBobotB" class="error-msg hidden" role="alert"></p>
+          </div>
+        </div>
+
+        <!-- Romawi III -->
+        <div class="config-group">
+          <div class="config-group-title">Romawi III (C)</div>
+          <div class="field">
+            <label for="jmlC" class="label-xs">Jumlah Soal</label>
+            <input id="jmlC" type="number" min="0" step="1" inputmode="numeric" value="5" placeholder="5">
+            <p id="errJmlC" class="error-msg hidden" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="bobotC" class="label-xs">Pengali (&times;)</label>
+            <input id="bobotC" type="number" min="0" step="any" inputmode="decimal" value="3" placeholder="3">
+            <p id="errBobotC" class="error-msg hidden" role="alert"></p>
+          </div>
+        </div>
+      </div>
+
+      <p id="divisorWarning" class="warning-box hidden" role="alert">
+        Total pembagi tidak boleh 0. Silakan isi jumlah soal dan pengali lebih dari 0 pada minimal satu bagian.
+      </p>
+    </section>
+
+    <!-- Input Nilai Siswa & Hasil -->
+    <div class="main-grid">
+      <section class="card field-stack" aria-label="Input Perolehan Siswa">
+        <h2 class="card-title card-title-dark">Input Perolehan Siswa</h2>
+
+        <!-- Romawi I -->
+        <div class="field">
+          <label for="inputA">
+            Benar Romawi I (A) <span id="maxLabelA" class="label-hint">/ maks 25</span>
+          </label>
+          <input id="inputA" type="number" min="0" max="25" step="1" inputmode="numeric" placeholder="0">
+          <p id="errA" class="error-msg hidden" role="alert"></p>
+        </div>
+
+        <!-- Romawi II -->
+        <div class="grid-2">
+          <div class="field">
+            <label for="inputB">
+              Benar Romawi II (B) <span id="maxLabelB" class="label-hint">/ maks 10</span>
+            </label>
+            <input id="inputB" type="number" min="0" max="10" step="1" inputmode="numeric" placeholder="0">
+            <p id="errB" class="error-msg hidden" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="inputB1">Poin Tambahan II (B1)</label>
+            <input id="inputB1" type="number" min="0" step="any" inputmode="decimal" placeholder="0">
+            <p id="errB1" class="error-msg hidden" role="alert"></p>
+          </div>
+        </div>
+
+        <!-- Romawi III -->
+        <div class="grid-2">
+          <div class="field">
+            <label for="inputC">
+              Benar Romawi III (C) <span id="maxLabelC" class="label-hint">/ maks 5</span>
+            </label>
+            <input id="inputC" type="number" min="0" max="5" step="1" inputmode="numeric" placeholder="0">
+            <p id="errC" class="error-msg hidden" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="inputC1">Poin Tambahan III (C1)</label>
+            <input id="inputC1" type="number" min="0" step="any" inputmode="decimal" placeholder="0">
+            <p id="errC1" class="error-msg hidden" role="alert"></p>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="btnReset" type="button" class="btn btn-secondary">Reset Nilai</button>
+          <button id="btnTestMax" type="button" class="btn btn-primary">Uji Benar Semua</button>
+        </div>
+      </section>
+
+      <!-- Kartu Hasil -->
+      <section class="result-card" aria-label="Hasil Perhitungan Nilai">
+        <div class="result-top">
+          <div>
+            <p class="result-label">Nilai Akhir Dibulatkan</p>
+            <p id="nilaiBulat" class="result-main-score" aria-live="polite">0</p>
+          </div>
+          <div class="result-raw-box">
+            <span>Nilai Akhir Asli</span>
+            <strong id="nilaiAsli">0</strong>
+          </div>
+        </div>
+
+        <div class="breakdown">
+          <div class="breakdown-row">
+            <span id="skorLabelA">Skor Romawi I (A&times;1)</span>
+            <strong id="skorA">0</strong>
+          </div>
+          <div class="breakdown-row">
+            <span id="skorLabelB">Skor Romawi II (B&times;2)</span>
+            <strong id="skorB">0</strong>
+          </div>
+          <div class="breakdown-row">
+            <span id="skorLabelC">Skor Romawi III (C&times;3)</span>
+            <strong id="skorC">0</strong>
+          </div>
+          <div class="breakdown-row">
+            <span>Poin Tambahan (B1 + C1)</span>
+            <strong id="skorTambahan">0</strong>
+          </div>
+        </div>
+
+        <div id="rumusAktual" class="formula-box">
+          (((0&times;1 + 0&times;2 + 0&times;3) / 60) &times; 100) + 0 + 0 = 0
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'kalkulator_nilai_config_v2';
+    const LEGACY_STORAGE_KEY = 'kalkulator_nilai_config_v1';
+    const THEME_KEY = 'kalkulator_nilai_theme_v1';
+    const DEFAULT_CONFIG = {
+      jmlA: 25,
+      jmlB: 10,
+      jmlC: 5,
+      bobotA: 1,
+      bobotB: 2,
+      bobotC: 3
+    };
+
+    const els = {
+      btnThemeToggle: document.getElementById('btnThemeToggle'),
+      iconMoon: document.getElementById('iconMoon'),
+      iconSun: document.getElementById('iconSun'),
+      themeLabel: document.getElementById('themeLabel'),
+      jmlA: document.getElementById('jmlA'),
+      jmlB: document.getElementById('jmlB'),
+      jmlC: document.getElementById('jmlC'),
+      bobotA: document.getElementById('bobotA'),
+      bobotB: document.getElementById('bobotB'),
+      bobotC: document.getElementById('bobotC'),
+      errJmlA: document.getElementById('errJmlA'),
+      errJmlB: document.getElementById('errJmlB'),
+      errJmlC: document.getElementById('errJmlC'),
+      errBobotA: document.getElementById('errBobotA'),
+      errBobotB: document.getElementById('errBobotB'),
+      errBobotC: document.getElementById('errBobotC'),
+      inputA: document.getElementById('inputA'),
+      inputB: document.getElementById('inputB'),
+      inputB1: document.getElementById('inputB1'),
+      inputC: document.getElementById('inputC'),
+      inputC1: document.getElementById('inputC1'),
+      errA: document.getElementById('errA'),
+      errB: document.getElementById('errB'),
+      errC: document.getElementById('errC'),
+      errB1: document.getElementById('errB1'),
+      errC1: document.getElementById('errC1'),
+      maxLabelA: document.getElementById('maxLabelA'),
+      maxLabelB: document.getElementById('maxLabelB'),
+      maxLabelC: document.getElementById('maxLabelC'),
+      skorLabelA: document.getElementById('skorLabelA'),
+      skorLabelB: document.getElementById('skorLabelB'),
+      skorLabelC: document.getElementById('skorLabelC'),
+      totalMaksDisplay: document.getElementById('totalMaksDisplay'),
+      divisorWarning: document.getElementById('divisorWarning'),
+      nilaiBulat: document.getElementById('nilaiBulat'),
+      nilaiAsli: document.getElementById('nilaiAsli'),
+      skorA: document.getElementById('skorA'),
+      skorB: document.getElementById('skorB'),
+      skorC: document.getElementById('skorC'),
+      skorTambahan: document.getElementById('skorTambahan'),
+      rumusAktual: document.getElementById('rumusAktual'),
+      btnReset: document.getElementById('btnReset'),
+      btnTestMax: document.getElementById('btnTestMax'),
+      btnResetConfig: document.getElementById('btnResetConfig')
+    };
+
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      if (isDark) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+      els.iconMoon.classList.toggle('hidden', isDark);
+      els.iconSun.classList.toggle('hidden', !isDark);
+      els.themeLabel.textContent = isDark ? 'Mode Terang' : 'Mode Gelap';
+      els.btnThemeToggle.setAttribute('aria-pressed', String(isDark));
+      els.btnThemeToggle.setAttribute('aria-label', isDark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap');
+    }
+
+    function initTheme() {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      applyTheme(isDark ? 'dark' : 'light');
+    }
+
+    function toggleTheme() {
+      const isCurrentlyDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const nextTheme = isCurrentlyDark ? 'light' : 'dark';
+      applyTheme(nextTheme);
+      try {
+        localStorage.setItem(THEME_KEY, nextTheme);
+      } catch (_) {}
+    }
+
+    function formatNumber(num) {
+      if (Number.isInteger(num)) return num.toString();
+      return parseFloat(num.toFixed(2)).toString();
+    }
+
+    function setError(inputEl, errEl, message) {
+      if (message) {
+        errEl.textContent = message;
+        errEl.classList.remove('hidden');
+        inputEl.classList.add('is-invalid');
+      } else {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+        inputEl.classList.remove('is-invalid');
+      }
+    }
+
+    function validateNonNegativeInt(inputEl, errEl, label) {
+      if (inputEl.value.trim() === '') {
+        setError(inputEl, errEl, '');
+        return 0;
+      }
+      const val = Number(inputEl.value);
+      if (Number.isNaN(val) || val < 0) {
+        setError(inputEl, errEl, `${label} tidak boleh negatif.`);
+        return 0;
+      }
+      if (!Number.isInteger(val)) {
+        const floored = Math.floor(val);
+        setError(inputEl, errEl, `${label} harus bilangan bulat (dihitung ${floored}).`);
+        return floored;
+      }
+      setError(inputEl, errEl, '');
+      return val;
+    }
+
+    function validateNonNegativeNumber(inputEl, errEl, label) {
+      if (inputEl.value.trim() === '') {
+        setError(inputEl, errEl, '');
+        return 0;
+      }
+      const val = Number(inputEl.value);
+      if (Number.isNaN(val) || val < 0) {
+        setError(inputEl, errEl, `${label} tidak boleh negatif.`);
+        return 0;
+      }
+      setError(inputEl, errEl, '');
+      return val;
+    }
+
+    function validateScoreCount(inputEl, errEl, maxVal, label) {
+      if (inputEl.value.trim() === '') {
+        setError(inputEl, errEl, '');
+        return 0;
+      }
+      const val = Number(inputEl.value);
+      if (Number.isNaN(val) || val < 0) {
+        setError(inputEl, errEl, `${label} tidak boleh negatif.`);
+        return 0;
+      }
+      if (!Number.isInteger(val)) {
+        const clamped = Math.min(Math.floor(val), maxVal);
+        setError(inputEl, errEl, `${label} harus bilangan bulat (dihitung ${clamped}).`);
+        return clamped;
+      }
+      if (val > maxVal) {
+        setError(inputEl, errEl, `Melebihi batas (${maxVal} soal). Dihitung menggunakan ${maxVal}.`);
+        return maxVal;
+      }
+      setError(inputEl, errEl, '');
+      return val;
+    }
+
+    function hitungSkor({ A, B, C, B1, C1, maxA, maxB, maxC, bobotA, bobotB, bobotC }) {
+      const pembagi = maxA * bobotA + maxB * bobotB + maxC * bobotC;
+      const skorA = A * bobotA;
+      const skorB = B * bobotB;
+      const skorC = C * bobotC;
+      const tambahan = B1 + C1;
+
+      if (pembagi <= 0) {
+        return { pembagi: 0, skorA, skorB, skorC, tambahan, totalAkhir: 0, totalBulat: 0 };
+      }
+
+      const nilaiUtama = ((skorA + skorB + skorC) / pembagi) * 100;
+      const totalAkhir = nilaiUtama + tambahan;
+      const totalBulat = Math.round(totalAkhir + Number.EPSILON);
+
+      return { pembagi, skorA, skorB, skorC, tambahan, totalAkhir, totalBulat };
+    }
+
+    function saveConfig(cfg) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+      } catch (_) {}
+    }
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Number.isInteger(parsed.jmlA) && parsed.jmlA >= 0) els.jmlA.value = parsed.jmlA;
+        if (Number.isInteger(parsed.jmlB) && parsed.jmlB >= 0) els.jmlB.value = parsed.jmlB;
+        if (Number.isInteger(parsed.jmlC) && parsed.jmlC >= 0) els.jmlC.value = parsed.jmlC;
+        if (typeof parsed.bobotA === 'number' && !Number.isNaN(parsed.bobotA) && parsed.bobotA >= 0) els.bobotA.value = parsed.bobotA;
+        if (typeof parsed.bobotB === 'number' && !Number.isNaN(parsed.bobotB) && parsed.bobotB >= 0) els.bobotB.value = parsed.bobotB;
+        if (typeof parsed.bobotC === 'number' && !Number.isNaN(parsed.bobotC) && parsed.bobotC >= 0) els.bobotC.value = parsed.bobotC;
+      } catch (_) {}
+    }
+
+    function getValidatedConfig() {
+      return {
+        maxA: validateNonNegativeInt(els.jmlA, els.errJmlA, 'Jumlah soal I'),
+        maxB: validateNonNegativeInt(els.jmlB, els.errJmlB, 'Jumlah soal II'),
+        maxC: validateNonNegativeInt(els.jmlC, els.errJmlC, 'Jumlah soal III'),
+        bobotA: validateNonNegativeNumber(els.bobotA, els.errBobotA, 'Pengali I'),
+        bobotB: validateNonNegativeNumber(els.bobotB, els.errBobotB, 'Pengali II'),
+        bobotC: validateNonNegativeNumber(els.bobotC, els.errBobotC, 'Pengali III')
+      };
+    }
+
+    function renderUI() {
+      const { maxA, maxB, maxC, bobotA, bobotB, bobotC } = getValidatedConfig();
+
+      els.inputA.max = maxA;
+      els.inputB.max = maxB;
+      els.inputC.max = maxC;
+      els.maxLabelA.textContent = `/ maks ${maxA}`;
+      els.maxLabelB.textContent = `/ maks ${maxB}`;
+      els.maxLabelC.textContent = `/ maks ${maxC}`;
+
+      els.skorLabelA.textContent = `Skor Romawi I (A×${formatNumber(bobotA)})`;
+      els.skorLabelB.textContent = `Skor Romawi II (B×${formatNumber(bobotB)})`;
+      els.skorLabelC.textContent = `Skor Romawi III (C×${formatNumber(bobotC)})`;
+
+      const A = validateScoreCount(els.inputA, els.errA, maxA, 'Romawi I');
+      const B = validateScoreCount(els.inputB, els.errB, maxB, 'Romawi II');
+      const C = validateScoreCount(els.inputC, els.errC, maxC, 'Romawi III');
+      const B1 = validateNonNegativeNumber(els.inputB1, els.errB1, 'Poin tambahan II');
+      const C1 = validateNonNegativeNumber(els.inputC1, els.errC1, 'Poin tambahan III');
+
+      const hasil = hitungSkor({ A, B, C, B1, C1, maxA, maxB, maxC, bobotA, bobotB, bobotC });
+
+      els.totalMaksDisplay.textContent = formatNumber(hasil.pembagi);
+      els.skorA.textContent = formatNumber(hasil.skorA);
+      els.skorB.textContent = formatNumber(hasil.skorB);
+      els.skorC.textContent = formatNumber(hasil.skorC);
+      els.skorTambahan.textContent = formatNumber(hasil.tambahan);
+
+      if (hasil.pembagi <= 0) {
+        els.divisorWarning.classList.remove('hidden');
+        els.nilaiBulat.textContent = '0';
+        els.nilaiAsli.textContent = '0';
+        els.rumusAktual.textContent = 'Pembagi = 0 (isi jumlah soal & pengali terlebih dahulu)';
+        return;
+      }
+
+      els.divisorWarning.classList.add('hidden');
+      els.nilaiAsli.textContent = formatNumber(hasil.totalAkhir);
+      els.nilaiBulat.textContent = hasil.totalBulat.toString();
+      els.rumusAktual.textContent =
+        `(((${formatNumber(A)}×${formatNumber(bobotA)} + ${formatNumber(B)}×${formatNumber(bobotB)} + ${formatNumber(C)}×${formatNumber(bobotC)}) / ${formatNumber(hasil.pembagi)}) × 100) + ${formatNumber(B1)} + ${formatNumber(C1)} = ${formatNumber(hasil.totalAkhir)}`;
+    }
+
+    els.btnThemeToggle.addEventListener('click', toggleTheme);
+
+    [els.jmlA, els.jmlB, els.jmlC, els.bobotA, els.bobotB, els.bobotC].forEach(el => {
+      el.addEventListener('input', () => {
+        renderUI();
+        const cfg = getValidatedConfig();
+        saveConfig({
+          jmlA: cfg.maxA,
+          jmlB: cfg.maxB,
+          jmlC: cfg.maxC,
+          bobotA: cfg.bobotA,
+          bobotB: cfg.bobotB,
+          bobotC: cfg.bobotC
+        });
+      });
+    });
+
+    [els.inputA, els.inputB, els.inputB1, els.inputC, els.inputC1].forEach(el => {
+      el.addEventListener('input', renderUI);
+    });
+
+    els.btnReset.addEventListener('click', () => {
+      els.inputA.value = '';
+      els.inputB.value = '';
+      els.inputB1.value = '';
+      els.inputC.value = '';
+      els.inputC1.value = '';
+      renderUI();
+      els.inputA.focus();
+    });
+
+    els.btnTestMax.addEventListener('click', () => {
+      const { maxA, maxB, maxC } = getValidatedConfig();
+      els.inputA.value = maxA;
+      els.inputB.value = maxB;
+      els.inputC.value = maxC;
+      els.inputB1.value = '';
+      els.inputC1.value = '';
+      renderUI();
+    });
+
+    els.btnResetConfig.addEventListener('click', () => {
+      els.jmlA.value = DEFAULT_CONFIG.jmlA;
+      els.jmlB.value = DEFAULT_CONFIG.jmlB;
+      els.jmlC.value = DEFAULT_CONFIG.jmlC;
+      els.bobotA.value = DEFAULT_CONFIG.bobotA;
+      els.bobotB.value = DEFAULT_CONFIG.bobotB;
+      els.bobotC.value = DEFAULT_CONFIG.bobotC;
+      saveConfig(DEFAULT_CONFIG);
+      renderUI();
+    });
+
+    initTheme();
+    loadConfig();
+    renderUI();
+  </script>
+</body>
+</html>
